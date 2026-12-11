@@ -149,3 +149,4 @@ The full Prisma schema is in `prisma/schema.prisma`. Organization-owned API quer
 3. Review the event and choose **Publish event**.
 4. Open the public `/event/<slug>` page and register using the generated form.
 5. Return to the event dashboard to view participant details and download CSV.
+6. Youtube Demo Video - https://youtu.be/RU5JLalUPQE?si=UIEeNCo5DRdDvdIq

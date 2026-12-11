@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  draft
+  published
+  cancelled
+}
+
+enum EventMode {
+  in_person
+  online
+}
+
+enum RegistrationFieldType {
+  text
+  textarea
+  email
+  phone
+  number
+  dropdown
+  radio
+  checkbox
+  date
+}
+
+model Organization {
+  id            String         @id @default(cuid())
+  name          String         @db.VarChar(120)
+  email         String         @unique @db.VarChar(254)
+  phone         String         @db.VarChar(30)
+  passwordHash  String
+  logoUrl       String         @default("") @db.VarChar(500)
+  description   String         @default("") @db.VarChar(1000)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  events        Event[]
+  registrations Registration[]
+}
+
+model Event {
+  id                  String              @id @default(cuid())
+  organizationId      String
+  name                String              @db.VarChar(140)
+  slug                String              @unique @db.VarChar(80)
+  description         String              @db.VarChar(5000)
+  category            String              @db.VarChar(80)
+  eventDate           String              @db.VarChar(10)
+  startTime           String              @db.VarChar(5)
+  endTime             String              @db.VarChar(5)
+  venue               String              @db.VarChar(250)
+  mode                EventMode           @default(in_person)
+  organizerName       String              @default("") @db.VarChar(120)
+  organizerEmail      String              @default("") @db.VarChar(254)
+  organizerPhone      String              @default("") @db.VarChar(30)
+  bannerUrl           String              @default("") @db.VarChar(500)
+  logoUrl             String              @default("") @db.VarChar(500)
+  status              EventStatus         @default(draft)
+  registrationOpen    Boolean             @default(true)
+  registrationStart   String              @default("") @db.VarChar(40)
+  registrationEnd     String              @default("") @db.VarChar(40)
+  maxRegistrations    Int
+  registrationCount   Int                 @default(0)
+  theme               Json
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tickets             TicketCategory[]
+  formFields          RegistrationField[]
+  sections            PageSection[]
+  registrations       Registration[]
+
+  @@index([organizationId, eventDate])
+  @@index([organizationId, status])
+}
+
+model TicketCategory {
+  id            String         @id @default(cuid())
+  eventId       String
+  name          String         @db.VarChar(80)
+  description   String         @default("") @db.VarChar(250)
+  quantity      Int
+  remaining     Int
+  order         Int            @default(0)
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@index([eventId, order])
+}
+
+model RegistrationField {
+  id        String                 @id @default(cuid())
+  eventId   String
+  label     String                 @db.VarChar(80)
+  type      RegistrationFieldType  @default(text)
+  required  Boolean                @default(false)
+  options   String[]               @default([])
+  order     Int                    @default(0)
+  event     Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, order])
+}
+
+model PageSection {
+  id         String   @id @default(cuid())
+  eventId    String
+  sectionKey String   @db.VarChar(100)
+  type       String   @db.VarChar(40)
+  title      String   @default("") @db.VarChar(100)
+  content    String   @default("") @db.VarChar(3000)
+  items      String[] @default([])
+  order      Int      @default(0)
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, sectionKey])
+  @@index([eventId, order])
+}
+
+model Registration {
+  id             String          @id @default(cuid())
+  registrationId String          @unique @db.VarChar(20)
+  eventId        String
+  organizationId String
+  ticketId       String?
+  ticketName     String          @db.VarChar(80)
+  attendeeName   String          @db.VarChar(160)
+  attendeeEmail  String          @db.VarChar(254)
+  attendeePhone  String          @default("") @db.VarChar(30)
+  answers        Json
+  createdAt      DateTime        @default(now())
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ticket         TicketCategory? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([eventId, createdAt])
+  @@index([eventId, ticketId])
+}
